@@ -398,6 +398,9 @@ jobs:
 
       - name: Boot iOS simulator
         id: simulator
+        # Run the integration test even when the symbol check fails, so a
+        # failure there shows whether H3 is missing at runtime as well.
+        if: ${{ !cancelled() }}
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot "$udid"
@@ -426,6 +429,7 @@ jobs:
       # A test failure fails the job at once; only a run that does not finish
       # in 10 minutes is retried on a rebooted simulator, at most 3 attempts.
       - name: Run tests
+        if: ${{ !cancelled() }}
         run: |
           udid="${{ steps.simulator.outputs.udid }}"
           log="$RUNNER_TEMP/flutter_test.log"
