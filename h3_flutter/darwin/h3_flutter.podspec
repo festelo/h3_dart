@@ -21,6 +21,7 @@ A Flutter plugin providing FFI bindings to the H3 C library.
   s.osx.vendored_frameworks = 'Libs/h3_macos.xcframework'
   s.osx.preserve_paths = 'Libs/h3_macos.xcframework/**/*'
   s.source_files = 'include.c'
+  s.osx.source_files = 'Libs/h3_flutter_symbols.m'
 
   s.ios.dependency 'Flutter'
   s.osx.dependency 'FlutterMacOS'
