@@ -888,10 +888,12 @@ void testH3(
 
   group('cellsToMultiPolygon', () {
     void assertLoop(List<GeoCoord> loop, List<GeoCoord> expected) {
-      var comparableLoop =
-          loop.map((e) => ComparableGeoCoord.fromGeoCoord).toList();
+      var comparableLoop = loop.map(ComparableGeoCoord.fromGeoCoord).toList();
       final comparableExpected =
-          loop.map((e) => ComparableGeoCoord.fromGeoCoord).toList();
+          expected.map(ComparableGeoCoord.fromGeoCoord).toList();
+
+      expect(comparableLoop.length, equals(comparableExpected.length),
+          reason: 'Loop has expected number of vertices');
 
       // Find the start index
       int index = comparableLoop.indexOf(comparableExpected[0]);
@@ -987,8 +989,8 @@ void testH3(
       final vertices1 = h3.cellToBoundary(h3Indexes[1]);
 
       assertMultiPolygon(multiPolygon, [
-        [vertices0],
-        [vertices1]
+        [vertices1],
+        [vertices0]
       ]);
     });
 
@@ -1065,6 +1067,30 @@ void testH3(
       expect(multiPolygon[1].length, 2);
       expect(multiPolygon[1][0].length, 6 * 3);
       expect(multiPolygon[1][1].length, 6);
+    });
+
+    test('Two neighbors near the pole', () async {
+      final h3Indexes = [
+        BigInt.parse('0x8001fffffffffff'),
+        BigInt.parse('0x8003fffffffffff'),
+      ];
+      final multiPolygon = h3.cellsToMultiPolygon(h3Indexes);
+
+      expect(multiPolygon.length, 1);
+      expect(multiPolygon[0].length, 1);
+      expect(multiPolygon[0][0].length, 2 * 6 - 2);
+    });
+
+    test('Two neighbors across the antimeridian', () async {
+      final h3Indexes = [
+        BigInt.parse('0x8037fffffffffff'),
+        BigInt.parse('0x8051fffffffffff'),
+      ];
+      final multiPolygon = h3.cellsToMultiPolygon(h3Indexes);
+
+      expect(multiPolygon.length, 1);
+      expect(multiPolygon[0].length, 1);
+      expect(multiPolygon[0][0].length, 2 * 6 - 2);
     });
   });
 

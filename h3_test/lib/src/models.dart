@@ -30,4 +30,4 @@ class ComparableGeoCoord {
 }
 
 bool almostEqual(num a, num b, [double factor = 1e-6]) =>
-    (a - b).abs() < a * factor;
+    (a - b).abs() < a.abs() * factor;
