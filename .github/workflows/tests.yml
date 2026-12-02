@@ -322,6 +322,7 @@ jobs:
 
   h3_flutter_test_ios:
     runs-on: macos-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
