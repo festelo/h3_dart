@@ -322,7 +322,7 @@ jobs:
 
   h3_flutter_test_ios:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -381,8 +381,33 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
+      # On macos-26 runners `flutter test` sometimes never connects to the app
+      # after "Xcode build done" (seen on PRs #55 and #60). A test failure fails
+      # the job at once; only a run that does not finish in 10 minutes is
+      # retried on a rebooted simulator, at most 3 attempts in total.
       - name: Run tests
-        run: flutter test integration_test/app_test.dart -d ${{ steps.simulator.outputs.udid }}
+        run: |
+          udid="${{ steps.simulator.outputs.udid }}"
+          log="$RUNNER_TEMP/flutter_test.log"
+          for attempt in 1 2 3; do
+            status=0
+            perl -e 'alarm shift @ARGV; exec @ARGV' 600 \
+              flutter test integration_test/app_test.dart -d "$udid" -v > "$log" 2>&1 || status=$?
+            echo "::group::flutter test -v (attempt $attempt, exit code $status)"
+            cat "$log"
+            echo "::endgroup::"
+            if [ "$status" -ne 142 ]; then
+              grep -v '^\[' "$log" | tail -n 50 || true
+              exit "$status"
+            fi
+            echo "::warning::flutter test did not finish in 10 minutes (attempt $attempt)"
+            xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'process == "Runner"' | tail -n 100 || true
+            xcrun simctl shutdown "$udid" || true
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+          done
+          echo "::error::flutter test did not finish on the iOS simulator in 3 attempts"
+          exit 1
         working-directory: ./h3_flutter/example
 
   h3_web_tests:
