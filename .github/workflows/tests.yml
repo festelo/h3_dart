@@ -397,7 +397,7 @@ jobs:
           warmup="$RUNNER_TEMP/log_stream_warmup.log"
           for attempt in 1 2 3; do
             : > "$warmup"
-            xcrun simctl spawn "$udid" log stream --style compact --predicate 'process == "Runner"' > "$warmup" 2>&1 &
+            xcrun simctl spawn "$udid" log stream --style compact --predicate 'process == "Runner"' > "$warmup" 2> "$warmup.err" &
             warmup_pid=$!
             for _ in $(seq 1 60); do
               [ -s "$warmup" ] && break
