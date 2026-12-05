@@ -381,18 +381,34 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
-      # On macos-26 runners `flutter test` sometimes never connects to the app
-      # after "Xcode build done" (seen on PRs #55 and #60). A test failure fails
-      # the job at once; only a run that does not finish in 10 minutes is
-      # retried on a rebooted simulator, at most 3 attempts in total.
+      # On the iOS simulator `flutter test` of Flutter 3.50 can launch the app
+      # before its own `log stream` is ready, miss the VM Service URL and wait
+      # forever after "Xcode build done" (flutter/flutter#181771, fixed by
+      # flutter/flutter#193142, which is not in the 3.50 stable releases).
+      # Before each attempt a separate `log stream` is started and the step
+      # waits for its first line, so the simulator log service is already up
+      # when flutter starts its reader; it keeps running until the attempt ends.
+      # A test failure fails the job at once; only a run that does not finish
+      # in 10 minutes is retried on a rebooted simulator, at most 3 attempts.
       - name: Run tests
         run: |
           udid="${{ steps.simulator.outputs.udid }}"
           log="$RUNNER_TEMP/flutter_test.log"
+          warmup="$RUNNER_TEMP/log_stream_warmup.log"
           for attempt in 1 2 3; do
+            : > "$warmup"
+            xcrun simctl spawn "$udid" log stream --style compact --predicate 'process == "Runner"' > "$warmup" 2>&1 &
+            warmup_pid=$!
+            for _ in $(seq 1 60); do
+              [ -s "$warmup" ] && break
+              sleep 1
+            done
+            echo "log stream warm-up: $(head -n 1 "$warmup")"
             status=0
             perl -e 'alarm shift @ARGV; exec @ARGV' 600 \
               flutter test integration_test/app_test.dart -d "$udid" -v > "$log" 2>&1 || status=$?
+            kill "$warmup_pid" 2>/dev/null || true
+            wait "$warmup_pid" 2>/dev/null || true
             echo "::group::flutter test -v (attempt $attempt, exit code $status)"
             cat "$log"
             echo "::endgroup::"
