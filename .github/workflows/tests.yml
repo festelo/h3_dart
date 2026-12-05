@@ -320,6 +320,112 @@ jobs:
         working-directory: ./h3_flutter/example
         if: matrix.os != 'ubuntu-latest'
 
+  h3_flutter_test_ios:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        dependency_manager: [swiftpm, cocoapods]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup subosito/flutter-action@v2
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Use CocoaPods instead of Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
+        if: matrix.dependency_manager == 'cocoapods'
+
+      - name: Prebuild iOS & macOS library
+        run: bindings/scripts/build_darwin_static_lib.sh
+        working-directory: ./h3_flutter
+
+      - name: Pub get
+        run: flutter pub get
+        working-directory: ./h3_flutter/example
+
+      - name: Build release archive
+        run: flutter build ipa --release --no-codesign
+        working-directory: ./h3_flutter/example
+
+      # h3_flutter looks up H3 functions with DynamicLibrary.process() on iOS,
+      # so they must stay exported after the release archive strips symbols.
+      - name: Check H3 symbols in the release archive
+        run: |
+          app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          found=""
+          while IFS= read -r -d '' bin; do
+            if nm -gU "$bin" 2>/dev/null | grep -q ' _latLngToCell$'; then
+              found="$bin"
+            fi
+          done < <(find "$app" -type f -perm -u+x -print0)
+          if [ -z "$found" ]; then
+            echo "::error::_latLngToCell is not exported from any binary in $app"
+            exit 1
+          fi
+          echo "_latLngToCell is exported from $found"
+        working-directory: ./h3_flutter/example
+
+      - name: Boot iOS simulator
+        id: simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      # On the iOS simulator `flutter test` of Flutter 3.50 can launch the app
+      # before its own `log stream` is ready, miss the VM Service URL and wait
+      # forever after "Xcode build done" (flutter/flutter#181771, fixed by
+      # flutter/flutter#193142, which is not in the 3.50 stable releases).
+      # Before each attempt a separate `log stream` is started and the step
+      # waits for its first line, so the simulator log service is already up
+      # when flutter starts its reader; it keeps running until the attempt ends.
+      # A test failure fails the job at once; only a run that does not finish
+      # in 10 minutes is retried on a rebooted simulator, at most 3 attempts.
+      - name: Run tests
+        run: |
+          udid="${{ steps.simulator.outputs.udid }}"
+          log="$RUNNER_TEMP/flutter_test.log"
+          warmup="$RUNNER_TEMP/log_stream_warmup.log"
+          for attempt in 1 2 3; do
+            : > "$warmup"
+            xcrun simctl spawn "$udid" log stream --style compact --predicate 'process == "Runner"' > "$warmup" 2> "$warmup.err" &
+            warmup_pid=$!
+            for _ in $(seq 1 60); do
+              [ -s "$warmup" ] && break
+              sleep 1
+            done
+            echo "log stream warm-up: $(head -n 1 "$warmup")"
+            status=0
+            perl -e 'alarm shift @ARGV; exec @ARGV' 600 \
+              flutter test integration_test/app_test.dart -d "$udid" -v > "$log" 2>&1 || status=$?
+            kill "$warmup_pid" 2>/dev/null || true
+            wait "$warmup_pid" 2>/dev/null || true
+            echo "::group::flutter test -v (attempt $attempt, exit code $status)"
+            cat "$log"
+            echo "::endgroup::"
+            if [ "$status" -ne 142 ]; then
+              grep -v '^\[' "$log" | tail -n 50 || true
+              exit "$status"
+            fi
+            echo "::warning::flutter test did not finish in 10 minutes (attempt $attempt)"
+            xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'process == "Runner"' | tail -n 100 || true
+            xcrun simctl shutdown "$udid" || true
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+          done
+          echo "::error::flutter test did not finish on the iOS simulator in 3 attempts"
+          exit 1
+        working-directory: ./h3_flutter/example
+
   h3_web_tests:
     runs-on: ${{ matrix.os }}
     strategy:
