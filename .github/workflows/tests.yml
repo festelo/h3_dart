@@ -333,11 +333,13 @@ jobs:
         with:
           submodules: true
 
+      # No SDK cache: a later step patches flutter_tools, and the patched SDK
+      # must not be saved into the cache that the other macOS jobs restore.
       - name: Setup subosito/flutter-action@v2
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
+          cache: false
 
       - name: Use CocoaPods instead of Swift Package Manager
         run: flutter config --no-enable-swift-package-manager
@@ -383,32 +385,33 @@ jobs:
 
       # On the iOS simulator `flutter test` of Flutter 3.50 can launch the app
       # before its own `log stream` is ready, miss the VM Service URL and wait
-      # forever after "Xcode build done" (flutter/flutter#181771, fixed by
-      # flutter/flutter#193142, which is not in the 3.50 stable releases).
-      # Before each attempt a separate `log stream` is started and the step
-      # waits for its first line, so the simulator log service is already up
-      # when flutter starts its reader; it keeps running until the attempt ends.
+      # forever after "Xcode build done" (flutter/flutter#181771). The fix,
+      # flutter/flutter#193142, is in Flutter 3.51 but not in the 3.50 stable
+      # releases, so it is applied here to an SDK that does not have it and
+      # the tool is rebuilt. Remove this step once stable has the fix.
+      - name: Apply the flutter_tools fix for the iOS simulator log stream
+        run: |
+          root="$(cd "$(dirname "$(command -v flutter)")/.." && pwd)"
+          file="$root/packages/flutter_tools/lib/src/ios/simulators.dart"
+          if grep -q '_ready.future' "$file"; then
+            echo "flutter_tools already has flutter/flutter#193142"
+            exit 0
+          fi
+          git -C "$root" apply --verbose "$GITHUB_WORKSPACE/.github/patches/flutter_ios_simulator_log_stream.patch"
+          grep -q '_ready.future' "$file"
+          rm -f "$root/bin/cache/flutter_tools.snapshot" "$root/bin/cache/flutter_tools.stamp"
+          flutter --version
+
       # A test failure fails the job at once; only a run that does not finish
       # in 10 minutes is retried on a rebooted simulator, at most 3 attempts.
       - name: Run tests
         run: |
           udid="${{ steps.simulator.outputs.udid }}"
           log="$RUNNER_TEMP/flutter_test.log"
-          warmup="$RUNNER_TEMP/log_stream_warmup.log"
           for attempt in 1 2 3; do
-            : > "$warmup"
-            xcrun simctl spawn "$udid" log stream --style compact --predicate 'process == "Runner"' > "$warmup" 2> "$warmup.err" &
-            warmup_pid=$!
-            for _ in $(seq 1 60); do
-              [ -s "$warmup" ] && break
-              sleep 1
-            done
-            echo "log stream warm-up: $(head -n 1 "$warmup")"
             status=0
             perl -e 'alarm shift @ARGV; exec @ARGV' 600 \
               flutter test integration_test/app_test.dart -d "$udid" -v > "$log" 2>&1 || status=$?
-            kill "$warmup_pid" 2>/dev/null || true
-            wait "$warmup_pid" 2>/dev/null || true
             echo "::group::flutter test -v (attempt $attempt, exit code $status)"
             cat "$log"
             echo "::endgroup::"
