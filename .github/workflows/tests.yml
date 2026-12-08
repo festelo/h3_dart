@@ -320,6 +320,140 @@ jobs:
         working-directory: ./h3_flutter/example
         if: matrix.os != 'ubuntu-latest'
 
+  h3_flutter_test_ios:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        # cocoapods-static-frameworks and cocoapods-static-libraries are the
+        # Podfile setups many apps use (for example with Firebase), where pods
+        # are linked statically into the app.
+        dependency_manager:
+          - swiftpm
+          - cocoapods
+          - cocoapods-static-frameworks
+          - cocoapods-static-libraries
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # No SDK cache: a later step patches flutter_tools, and the patched SDK
+      # must not be saved into the cache that the other macOS jobs restore.
+      - name: Setup subosito/flutter-action@v2
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: false
+
+      - name: Use CocoaPods instead of Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
+        if: startsWith(matrix.dependency_manager, 'cocoapods')
+
+      - name: Link pods as static frameworks
+        run: |
+          sed -i '' 's/^  use_frameworks!$/  use_frameworks! :linkage => :static/' Podfile
+          grep -q '^  use_frameworks! :linkage => :static$' Podfile
+        working-directory: ./h3_flutter/example/ios
+        if: matrix.dependency_manager == 'cocoapods-static-frameworks'
+
+      - name: Link pods as static libraries
+        run: |
+          sed -i '' '/^  use_frameworks!$/d' Podfile
+          ! grep -q 'use_frameworks!' Podfile
+        working-directory: ./h3_flutter/example/ios
+        if: matrix.dependency_manager == 'cocoapods-static-libraries'
+
+      - name: Prebuild iOS & macOS library
+        run: bindings/scripts/build_darwin_static_lib.sh
+        working-directory: ./h3_flutter
+
+      - name: Pub get
+        run: flutter pub get
+        working-directory: ./h3_flutter/example
+
+      - name: Build release archive
+        run: flutter build ipa --release --no-codesign
+        working-directory: ./h3_flutter/example
+
+      # h3_flutter looks up H3 functions with DynamicLibrary.process() on iOS,
+      # so they must stay exported after the release archive strips symbols.
+      - name: Check H3 symbols in the release archive
+        run: |
+          app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          found=""
+          while IFS= read -r -d '' bin; do
+            if nm -gU "$bin" 2>/dev/null | grep -q ' _latLngToCell$'; then
+              found="$bin"
+            fi
+          done < <(find "$app" -type f -perm -u+x -print0)
+          if [ -z "$found" ]; then
+            echo "::error::_latLngToCell is not exported from any binary in $app"
+            exit 1
+          fi
+          echo "_latLngToCell is exported from $found"
+        working-directory: ./h3_flutter/example
+
+      - name: Boot iOS simulator
+        id: simulator
+        # Run the integration test even when the symbol check fails, so a
+        # failure there shows whether H3 is missing at runtime as well.
+        if: ${{ !cancelled() }}
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      # On the iOS simulator `flutter test` of Flutter 3.50 can launch the app
+      # before its own `log stream` is ready, miss the VM Service URL and wait
+      # forever after "Xcode build done" (flutter/flutter#181771). The fix,
+      # flutter/flutter#193142, is in Flutter 3.51 but not in the 3.50 stable
+      # releases, so it is applied here to an SDK that does not have it and
+      # the tool is rebuilt. Remove this step once stable has the fix.
+      - name: Apply the flutter_tools fix for the iOS simulator log stream
+        run: |
+          root="$(cd "$(dirname "$(command -v flutter)")/.." && pwd)"
+          file="$root/packages/flutter_tools/lib/src/ios/simulators.dart"
+          if grep -q '_ready.future' "$file"; then
+            echo "flutter_tools already has flutter/flutter#193142"
+            exit 0
+          fi
+          git -C "$root" apply --verbose "$GITHUB_WORKSPACE/.github/patches/flutter_ios_simulator_log_stream.patch"
+          grep -q '_ready.future' "$file"
+          rm -f "$root/bin/cache/flutter_tools.snapshot" "$root/bin/cache/flutter_tools.stamp"
+          flutter --version
+
+      # A test failure fails the job at once; only a run that does not finish
+      # in 10 minutes is retried on a rebooted simulator, at most 3 attempts.
+      - name: Run tests
+        if: ${{ !cancelled() }}
+        run: |
+          udid="${{ steps.simulator.outputs.udid }}"
+          log="$RUNNER_TEMP/flutter_test.log"
+          for attempt in 1 2 3; do
+            status=0
+            perl -e 'alarm shift @ARGV; exec @ARGV' 600 \
+              flutter test integration_test/app_test.dart -d "$udid" -v > "$log" 2>&1 || status=$?
+            echo "::group::flutter test -v (attempt $attempt, exit code $status)"
+            cat "$log"
+            echo "::endgroup::"
+            if [ "$status" -ne 142 ]; then
+              grep -v '^\[' "$log" | tail -n 50 || true
+              exit "$status"
+            fi
+            echo "::warning::flutter test did not finish in 10 minutes (attempt $attempt)"
+            xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'process == "Runner"' | tail -n 100 || true
+            xcrun simctl shutdown "$udid" || true
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+          done
+          echo "::error::flutter test did not finish on the iOS simulator in 3 attempts"
+          exit 1
+        working-directory: ./h3_flutter/example
+
   h3_web_tests:
     runs-on: ${{ matrix.os }}
     strategy:
