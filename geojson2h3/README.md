@@ -22,9 +22,12 @@ final hexagon = H3Index.from(0x89283082837ffff);
 final hexagonFeature = geojson2h3.h3ToFeature(hexagon);
 ```
 
-Currently, the library is in an early stage and supports only two methods:
+Currently, the library is in an early stage and supports these methods:
 ```dart
+geojson2h3.featureToH3Set()
 geojson2h3.h3ToFeature()
+geojson2h3.h3SetToFeature()
+geojson2h3.h3SetToMultiPolygonFeature()
 geojson2h3.h3SetToFeatureCollection()
 ```
 You can find more information about these methods in the [original geojson2h3 documentation](https://github.com/uber/geojson2h3).
