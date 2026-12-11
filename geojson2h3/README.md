@@ -22,8 +22,9 @@ final hexagon = H3Index.from(0x89283082837ffff);
 final hexagonFeature = geojson2h3.h3ToFeature(hexagon);
 ```
 
-Currently, the library is in an early stage and supports only two methods:
+Currently, the library is in an early stage and supports these methods:
 ```dart
+geojson2h3.featureToH3Set()
 geojson2h3.h3ToFeature()
 geojson2h3.h3SetToFeatureCollection()
 ```
