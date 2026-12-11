@@ -172,4 +172,62 @@ class Geojson2H3 {
       'features': features,
     };
   }
+
+  /// Convert a list of [hexagons] to a GeoJSON `Feature` with the set outline(s).
+  /// The feature's geometry type will be either `Polygon` or `MultiPolygon`
+  /// depending on the number of outlines required for the set.
+  ///
+  /// It's possible to add optional feature [properties]
+  Map<String, dynamic> h3SetToFeature(List<BigInt> hexagons,
+      {Map? properties}) {
+    final polygons = [
+      for (final polygon in _h3.cellsToMultiPolygon(hexagons))
+        [for (final loop in polygon) _toGeoJsonLoop(loop)],
+    ];
+    // See if we can unwrap to a simple Polygon.
+    final isMultiPolygon = polygons.length > 1;
+    return {
+      'type': _feature,
+      'properties': properties ?? {},
+      'geometry': {
+        'type': isMultiPolygon ? _multiPolygon : _polygon,
+        // MultiPolygon, single polygon, or empty list for an empty hex set
+        'coordinates': isMultiPolygon
+            ? polygons
+            : polygons.isEmpty
+                ? []
+                : polygons.first,
+      },
+    };
+  }
+
+  /// Convert a list of [hexagons] to a GeoJSON `MultiPolygon` feature with the
+  /// outlines of each individual hexagon.
+  ///
+  /// It's possible to add optional feature [properties]
+  Map<String, dynamic> h3SetToMultiPolygonFeature(
+    List<BigInt> hexagons, {
+    Map? properties,
+  }) {
+    return {
+      'type': _feature,
+      'properties': properties ?? {},
+      'geometry': {
+        'type': _multiPolygon,
+        'coordinates': [
+          // Wrap in a list for a single-loop polygon
+          for (final h3Index in hexagons)
+            [_toGeoJsonLoop(_h3.cellToBoundary(h3Index))],
+        ],
+      },
+    };
+  }
+
+  List<List<double>> _toGeoJsonLoop(List<GeoCoord> loop) {
+    return [
+      for (final point in loop) [point.lon, point.lat],
+      // GeoJSON loops are closed
+      if (loop.isNotEmpty) [loop.first.lon, loop.first.lat],
+    ];
+  }
 }
