@@ -100,6 +100,9 @@ class Geojson2H3 {
       for (final loop in polygon)
         [for (final point in loop as List) _toGeoCoord(point as List)],
     ];
+    if (loops.isEmpty) {
+      return [];
+    }
     final result = _h3.polygonToCells(
       perimeter: loops.first,
       holes: loops.skip(1).toList(),

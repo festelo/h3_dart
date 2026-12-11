@@ -141,6 +141,11 @@ void main() {
 
   test('featureToH3Set - Polygon', () {
     expect(
+      geojson2h3.featureToH3Set(_feature('Polygon', []), resolution),
+      isEmpty,
+      reason: 'empty Polygon has no cells',
+    );
+    expect(
       _sorted(geojson2h3.featureToH3Set(
         _feature('Polygon', _polygon),
         resolution,
