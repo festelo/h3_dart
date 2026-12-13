@@ -1,1 +1,9 @@
 include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    comment_references: warning
+
+linter:
+  rules:
+    - comment_references

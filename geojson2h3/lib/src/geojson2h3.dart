@@ -6,7 +6,8 @@ const _polygon = 'Polygon';
 
 /// Provides access to Geojson2H3 functions.
 ///
-/// You should not construct the class directly, use [geojson2H3] singletone instead.
+/// Construct it with the [H3] instance created by the H3 factory of your
+/// platform package.
 class Geojson2H3 {
   const Geojson2H3(H3 h3) : _h3 = h3;
 

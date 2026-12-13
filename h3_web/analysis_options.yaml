@@ -2,3 +2,9 @@ include: package:lints/recommended.yaml
 analyzer:
   exclude:
     - lib/src/generated
+  errors:
+    comment_references: warning
+
+linter:
+  rules:
+    - comment_references
