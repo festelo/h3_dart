@@ -101,6 +101,10 @@ jobs:
         with:
           submodules: true
 
+      - name: Install unzip (missing on new Windows runner images)
+        if: runner.os == 'Windows'
+        run: choco install unzip -y --no-progress
+        shell: pwsh
       - name: Setup subosito/flutter-action@v2
         uses: subosito/flutter-action@v2
         with:
@@ -154,6 +158,10 @@ jobs:
         with:
           submodules: true
 
+      - name: Install unzip (missing on new Windows runner images)
+        if: runner.os == 'Windows'
+        run: choco install unzip -y --no-progress
+        shell: pwsh
       - name: Setup subosito/flutter-action@v2
         uses: subosito/flutter-action@v2
         with:
@@ -275,6 +283,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
         if: matrix.os == 'ubuntu-latest'
 
+      - name: Install unzip (missing on new Windows runner images)
+        if: runner.os == 'Windows'
+        run: choco install unzip -y --no-progress
+        shell: pwsh
       - name: Setup subosito/flutter-action@v2
         uses: subosito/flutter-action@v2
         with:
