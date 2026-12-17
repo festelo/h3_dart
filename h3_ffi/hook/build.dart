@@ -28,24 +28,29 @@ void main(List<String> args) async {
     final template = File.fromUri(
       h3Root.resolve('src/h3lib/include/h3api.h.in'),
     ).readAsStringSync();
-    final generatedInclude = input.outputDirectory.resolve('include/');
+    final generatedInclude = input.outputDirectoryShared.resolve('include/');
     final header = File.fromUri(generatedInclude.resolve('h3api.h'));
-    header.parent.createSync(recursive: true);
-    header.writeAsStringSync(
-      template
-          .replaceAll('@H3_VERSION_MAJOR@', version[0])
-          .replaceAll('@H3_VERSION_MINOR@', version[1])
-          .replaceAll('@H3_VERSION_PATCH@', version[2]),
-    );
+    final headerContents = template
+        .replaceAll('@H3_VERSION_MAJOR@', version[0])
+        .replaceAll('@H3_VERSION_MINOR@', version[1])
+        .replaceAll('@H3_VERSION_PATCH@', version[2]);
+    // The generated header is passed through flags instead of includes:
+    // native_toolchain_c reports every file in includes as a dependency,
+    // and a dependency written during the build forces a rebuild on every
+    // run. Its inputs (VERSION, h3api.h.in) are reported below instead.
+    if (!header.existsSync() || header.readAsStringSync() != headerContents) {
+      header.parent.createSync(recursive: true);
+      header.writeAsStringSync(headerContents);
+    }
 
     final builder = CBuilder.library(
       name: 'h3',
       assetName: 'src/generated/h3_native.dart',
       sources: sources,
       includes: [
-        generatedInclude.toFilePath(),
         h3Root.resolve('src/h3lib/include/').toFilePath(),
       ],
+      flags: ['-I${generatedInclude.toFilePath()}'],
       defines: {'H3_PREFIX': ''},
       libraries: [
         if (input.config.code.targetOS != OS.windows &&
