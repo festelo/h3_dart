@@ -21,7 +21,8 @@ class H3FfiFactory {
   /// h3.degsToRads(123);
   /// ```
   H3 byDynamicLibary(DynamicLibrary dynamicLibrary) {
-    return H3Ffi(_h3cFactory.byDynamicLibary(dynamicLibrary));
+    _h3cFactory.byDynamicLibary(dynamicLibrary);
+    return H3Ffi();
   }
 
   /// Loads H3 by [libraryPath]
@@ -31,6 +32,7 @@ class H3FfiFactory {
   /// ```
   H3 byPath(String libraryPath) {
     libraryPath = p.canonicalize(libraryPath);
-    return H3Ffi(_h3cFactory.byPath(libraryPath));
+    _h3cFactory.byPath(libraryPath);
+    return H3Ffi();
   }
 }
