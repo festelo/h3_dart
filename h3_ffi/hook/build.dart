@@ -51,7 +51,7 @@ void main(List<String> args) async {
         h3Root.resolve('src/h3lib/include/').toFilePath(),
       ],
       flags: ['-I${generatedInclude.toFilePath()}'],
-      defines: {'H3_PREFIX': ''},
+      defines: {'H3_PREFIX': '', 'BUILD_SHARED_LIBS': '1', 'BUILDING_H3': '1'},
       libraries: [
         if (input.config.code.targetOS != OS.windows &&
             input.config.code.targetOS != OS.iOS &&
