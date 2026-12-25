@@ -5,11 +5,10 @@ homepage: https://github.com/festelo/h3_dart
 resolution: workspace
 
 environment:
-  sdk: ">=3.5.0 <4.0.0"
+  sdk: ">=3.10.0 <4.0.0"
 
 dependencies:
   ffi: ^2.0.1
-  path: ^1.8.1
   h3_common: ^0.8.0
   hooks: ^2.2.0
   code_assets: ^2.2.0

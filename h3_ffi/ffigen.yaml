@@ -1,7 +1,9 @@
 
 name: H3C
 description: Bindings to H3
-output: 'lib/src/generated/generated_bindings.dart'
+output: 'lib/src/generated/h3_native.dart'
+ffi-native:
+  asset-id: 'package:h3_ffi/src/generated/h3_native.dart'
 headers:
   entry-points:
     - 'c/h3/build/src/h3lib/include/h3api.h'

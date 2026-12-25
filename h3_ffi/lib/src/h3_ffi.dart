@@ -8,7 +8,12 @@ import 'mappers/mappers.dart';
 
 /// Provides access to H3 functions through FFI.
 ///
-/// You should not construct the class directly, use [H3Factory] instead.
+/// The H3 C library is compiled from source by the build hook of this package
+/// and bundled with your app, so there is nothing to load.
+/// ```dart
+/// final h3 = H3Ffi();
+/// h3.degsToRads(123);
+/// ```
 class H3Ffi implements H3 {
   H3Ffi();
 
