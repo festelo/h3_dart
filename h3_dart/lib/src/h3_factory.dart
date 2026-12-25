@@ -12,11 +12,6 @@ class H3Factory implements BaseH3Factory {
   }
 
   @override
-  H3 byPath(String libraryPath) {
-    throw UnimplementedError();
-  }
-
-  @override
   Future<H3> byUrl({String libraryUrl = defaultH3JsUrl}) {
     throw UnimplementedError();
   }

@@ -2,7 +2,7 @@ import 'dart:ffi';
 import 'dart:typed_data';
 
 import 'package:h3_common/h3_common.dart';
-import 'package:h3_ffi/src/generated/generated_bindings.dart' as c;
+import 'package:h3_ffi/src/generated/h3_native.dart' as c;
 
 extension H3IndexToNativeMapperExtension on H3Index {
   int toNative() => toInt();
