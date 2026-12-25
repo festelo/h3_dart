@@ -28,7 +28,7 @@ There are also a few methods ported from the JS library [Geojson2H3](https://git
 ## Setup
 ### Mobile, Desktop
 
-Add `h3_flutter` package to `pubspec.yaml`, import it, and load, no further actions required.
+Add `h3_flutter` package to `pubspec.yaml`, import it, and load, no further actions required. H3 is compiled from source when you build your app, so a C toolchain is needed: Xcode on iOS and macOS, the NDK on Android, Visual Studio on Windows, Clang on Linux.
 ```dart
 import 'package:h3_flutter/h3_flutter.dart';
 
@@ -69,23 +69,12 @@ Both web compilers are supported: `flutter build web` (JavaScript) and
 -------------
 ## For contributors
 
-### Running iOS and Mac builds locally (not from pub)
+### Native library
 
-With Swift Package Manager (enabled by default in Flutter), the package in `darwin/h3_flutter` compiles the H3 sources directly, no extra steps are needed.
-
-The CocoaPods integration links a prebuilt static library instead: Xcode doesn't bundle CMake—unlike Android's NDK—so it cannot build H3 source files directly, since H3 uses CMake. GitHub Actions prebuilds this library before publishing `h3_flutter` to pub.dev, but this prebuild step doesn't happen when you clone the library directly from git.
-
-To build the library locally for iOS/macOS development with CocoaPods, you need to build the `xcframework` yourself by running:
-```bash
-bindings/scripts/build_darwin_static_lib.sh
-```
+H3 is compiled from source by the [build hook](https://dart.dev/tools/hooks) of [h3_ffi](https://pub.dev/packages/h3_ffi) on every platform, with both Swift Package Manager and CocoaPods, and from git dependencies too. No prebuilt libraries and no extra steps are needed.
 
 ### Upgrading the package to a new version of H3 library
   
 As this library is built on top of `h3_web` and `h3_ffi`, you must update these packages first, please refer to their `README` files.
-Then regenerate `h3api.h` for the Swift Package Manager target:
-```bash
-bindings/scripts/generate_darwin_h3api.sh
-```
 Once they are updated, try to run the example for all the platforms.
 Ideally, it would work out of the box.

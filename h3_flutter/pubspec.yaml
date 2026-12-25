@@ -20,21 +20,3 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: # uses workspace's version
-
-flutter:
-  plugin:
-    platforms:
-      android:
-        ffiPlugin: true
-      ios:
-        sharedDarwinSource: true
-        ffiPlugin: true
-      macos:
-        sharedDarwinSource: true
-        ffiPlugin: true
-      web:
-        default_package: h3_web
-      windows:
-        ffiPlugin: true
-      linux:
-        ffiPlugin: true
