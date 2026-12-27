@@ -1,3 +1,8 @@
+## 0.9.0
+* **[BREAKING]** Remove `package:h3_flutter/ffi_extension.dart` (`H3CFactory.load()`): the C bindings it returned are gone from h3_ffi. `H3Factory().load()` now uses H3 that h3_ffi compiles from source with a build hook.
+* **[BREAKING]** Require Dart 3.10 and Flutter 3.38, the first versions with build hooks
+* Use `h3_ffi` 0.9.0
+
 ## 0.8.1
 * Support Swift Package Manager on iOS and macOS. With Swift Package Manager, H3 is compiled from source, so git dependencies work without a prebuilt `xcframework`. CocoaPods keeps working as before.
 

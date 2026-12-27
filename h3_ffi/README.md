@@ -14,7 +14,7 @@ This package allows you to use the [H3 library](https://github.com/uber/h3) dire
 
 ```dart
 // Get hexagons within the specified triangle.
-final h3 = const H3FfiFactory().byPath('../h3.so');
+final h3 = H3Ffi();
 final hexagons = h3.polygonToCells(
   resolution: 5,
   coordinates: [
@@ -25,30 +25,20 @@ final hexagons = h3.polygonToCells(
 );
 ```  
 
-If, for some reason, the wrapper around the C library doesn't work for you, you can use the C library directly via FFI. `H3CFactory` (import 'package:h3_ffi/internal.dart') is provided to make it more convenient. However, in the vast majority of cases this is not needed.
-
 ### Setup
 
 ***In most cases, you should not use this library directly, use [h3_dart](https://pub.dev/packages/h3_dart/) or [h3_flutter](https://pub.dev/packages/h3_flutter/) instead.***  
-***If you use [h3_flutter](https://pub.dev/packages/h3_flutter/) you don't need to build the native library yourself***
-
 
 1. Add `h3_ffi` package to `pubspec.yaml`.
 
-2. Compile the H3 library for your platform. Depending on your platform, it usually has the extension `.so` (Linux), `.dll` (Windows) or `.dylib` (macOS).  
-
-   The most convenient way to do this is by using the `build_h3.sh` script from the repository.  
-   Clone it, then run `sh scripts/build_h3.sh`.  
-   Once the build is done, you'll find the library at `h3_ffi/c/h3/build/lib/`
-
-3. Load the binary: `H3FfiFactory().byPath('path/to/library.dll')`:
+2. Create `H3Ffi()`. The package compiles the H3 C library from source with a [build hook](https://dart.dev/tools/hooks) when you run, test or build your app, so you don't need to build or load it yourself. A C compiler is required (Xcode on macOS, Visual Studio on Windows, Clang or GCC on Linux, the NDK on Android).
   
 -------------
 ## For contributors:
 
 ### Tests
 
-To make tests work, please run `build_h3.sh` script first.
+Run `dart test`, the build hook compiles H3 before the tests start.
   
 ### Upgrading the package to a new version of H3 library
 

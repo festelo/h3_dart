@@ -18,10 +18,5 @@ void main() async {
       isA<H3Web>(),
       reason: 'H3Factory.process returns H3Web instance on Web',
     );
-    expect(
-      () => h3Factory.byPath('../h3_ffi/c/h3/build/test.common'),
-      throwsA(isA<UnsupportedError>()),
-      reason: 'H3Factory.byPath throws error',
-    );
   });
 }

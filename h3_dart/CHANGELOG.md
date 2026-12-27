@@ -1,3 +1,8 @@
+## 0.9.0
+* **[BREAKING]** Remove `H3Factory.byPath`. On the VM, `H3Factory.process()` uses H3 that h3_ffi compiles from source with a build hook, on every platform including Windows. Migration: replace `H3Factory().byPath(...)` with `H3Factory().process()` and stop building the native library.
+* **[BREAKING]** Require Dart 3.10, the first version with build hooks
+* Use `h3_ffi` 0.9.0
+
 ## 0.8.0
 * **[BREAKING]** Update `h3` to 4.5.0 and `h3-js` to 4.5.0
 * **[BREAKING]** Remove `H3Factory.web()`: on Web, `H3Factory.process()` now does the same (h3-js must already be on the page)

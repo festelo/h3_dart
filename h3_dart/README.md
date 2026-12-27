@@ -16,7 +16,7 @@ final h3Factory = const H3Factory();
 const kIsWeb = identical(0, 0.0); // taken from https://api.flutter.dev/flutter/foundation/kIsWeb-constant.html
 final h3 = kIsWeb
   ? await h3Factory.byUrl()
-  : h3Factory.byPath('path/to/library.dll');
+  : h3Factory.process();
 // Get hexagons in specified triangle.
 final hexagons = h3.polyfill(
   resolution: 5,
@@ -36,13 +36,12 @@ There are also few methods ported from JS library [Geojson2H3](https://github.co
 
 ### VM
 
-1. Build the native library using `scripts/build_h3.sh` or compile the C source manually.
-   The `h3_ffi/c` directory has a git submodule pointing to the original H3 repository, pinned to the correct version.
+Load H3 with `H3Factory().process()`:
+```dart
+final h3 = const H3Factory().process();
+```
 
-2. Load the compiled binary with `H3Factory().byPath()`:
-   ```dart
-   final h3 = const H3Factory().byPath('path/to/library.dll')
-   ```
+[h3_ffi](https://pub.dev/packages/h3_ffi) compiles the H3 C library from source with a [build hook](https://dart.dev/tools/hooks) when you run, test or build your app, so you don't need to build or load it yourself. A C compiler is required.
 
 ### Web
 

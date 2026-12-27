@@ -1,0 +1,9 @@
+# The build hook compiles H3 from c/h3/src/h3lib. The rest of the uber/h3
+# submodule (tests, website, local CMake builds) is not needed by users.
+/c/h3/*
+!/c/h3/src/
+!/c/h3/LICENSE
+!/c/h3/NOTICE
+!/c/h3/VERSION
+/c/h3/src/*
+!/c/h3/src/h3lib/
