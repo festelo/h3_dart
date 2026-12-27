@@ -2,6 +2,7 @@
 * **[BREAKING]** Compile H3 from source with a build hook and call it through `@Native` bindings. There is no library to build or load anymore: use `H3Ffi()`.
 * **[BREAKING]** Remove `H3FfiFactory` (`byPath`, `byDynamicLibary`), `H3CFactory`, `H3C` and `package:h3_ffi/internal.dart`. Migration: replace `H3FfiFactory().byPath(...)` with `H3Ffi()`.
 * **[BREAKING]** Require Dart 3.10, the first version with build hooks
+* Publish only the H3 sources the build hook needs (`c/h3/src/h3lib`, `VERSION`, license) instead of the whole uber/h3 repository with its tests and website
 
 ## 0.8.0
 * **[BREAKING]** Update `h3` to 4.5.0
