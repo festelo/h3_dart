@@ -17,7 +17,7 @@ on:
 
 jobs:
   publish:
-    runs-on: ${{ github.event.inputs.package == 'h3_flutter' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     environment: pub-dev
     permissions:
       id-token: write # Required for authentication using OIDC
@@ -31,14 +31,6 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           cache: true
-
-      - name: Remove symlinks
-        run: h3_flutter/bindings/scripts/toggle_h3lib.sh
-        if: inputs.package == 'h3_flutter'
-
-      - name: Prebuild iOS & macOS library
-        run: h3_flutter/bindings/scripts/build_darwin_static_lib.sh
-        if: inputs.package == 'h3_flutter'
 
       - name: Install dependencies
         run: flutter pub get
