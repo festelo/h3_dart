@@ -1823,6 +1823,20 @@ void testH3(
         throwsA(isA<H3Exception>()),
         reason: 'got expected error for different resolutions',
       );
+      expect(
+        () => h3.gridPathCells(
+          BigInt.parse('0x839f25fffffffff'),
+          BigInt.parse('0x839d6dfffffffff'),
+        ),
+        throwsA(
+          isA<H3Exception>().having(
+            (e) => e.code,
+            'code',
+            H3ExceptionCode.failed,
+          ),
+        ),
+        reason: 'got expected error when the line cannot be calculated',
+      );
     });
   });
 

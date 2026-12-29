@@ -441,14 +441,26 @@ class H3Web implements H3 {
 
   @override
   List<H3Index> gridPathCells(H3Index origin, H3Index destination) {
+    final List<String> line;
     try {
-      return h3js
-          .gridPathCells(origin.toH3JS(), destination.toH3JS())
-          .toH3Indexes();
+      line = [
+        for (final cell
+            in h3js.gridPathCells(origin.toH3JS(), destination.toH3JS()).toDart)
+          cell.toDart,
+      ];
     } catch (e) {
       wrapAndThrowJsException(e);
       rethrow;
     }
+    // h3-js 4.5.0 ignores the error code of the C gridPathCells. When the
+    // line cannot be calculated, it returns cells that are not connected
+    // instead of throwing, while H3 returns E_FAILED.
+    for (var i = 1; i < line.length; i++) {
+      if (!h3js.areNeighborCells(line[i - 1], line[i])) {
+        throw H3Exception.fromCode(H3ExceptionCode.failed);
+      }
+    }
+    return [for (final cell in line) cell.toH3Index()];
   }
 
   @override

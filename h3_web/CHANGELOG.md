@@ -1,3 +1,6 @@
+## 0.8.1
+* `gridPathCells` throws `H3Exception` with `H3ExceptionCode.failed` when the line cannot be calculated, as H3 and `h3_ffi` do, instead of returning cells that are not connected (h3-js 4.5.0 ignores this error)
+
 ## 0.8.0
 * **[BREAKING]** Update `h3-js` to 4.5.0
 * Support WebAssembly (dart2wasm, `flutter build web --wasm`). The h3-js bindings now use `dart:js_interop` instead of `package:js`, which is removed from the dependencies.
