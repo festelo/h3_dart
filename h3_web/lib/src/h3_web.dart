@@ -106,7 +106,7 @@ class H3Web implements H3 {
 
   @override
   H3Index geoToCell(GeoCoord geoCoord, int res) {
-    assert(res >= 0 && res < 16, 'Resolution must be in [0, 15] range');
+    _checkResolution(res);
     try {
       return h3js.latLngToCell(geoCoord.lat, geoCoord.lon, res).toH3Index();
     } catch (e) {
@@ -127,8 +127,7 @@ class H3Web implements H3 {
 
   @override
   H3Index cellToParent(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
     try {
       final res = h3js.cellToParent(h3Index.toH3JS(), resolution);
       if (res == null) {
@@ -146,8 +145,7 @@ class H3Web implements H3 {
 
   @override
   List<H3Index> cellToChildren(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
     try {
       return h3js.cellToChildren(h3Index.toH3JS(), resolution).toH3Indexes();
     } catch (e) {
@@ -158,8 +156,7 @@ class H3Web implements H3 {
 
   @override
   int cellToChildrenSize(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
     try {
       return h3js.cellToChildrenSize(h3Index.toH3JS(), resolution).toInt();
     } catch (e) {
@@ -170,8 +167,7 @@ class H3Web implements H3 {
 
   @override
   H3Index cellToCenterChild(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
     try {
       final res = h3js.cellToCenterChild(h3Index.toH3JS(), resolution);
       if (res == null) {
@@ -189,8 +185,7 @@ class H3Web implements H3 {
     H3Index h3Index,
     int parentResolution,
   ) {
-    assert(parentResolution >= 0 && parentResolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(parentResolution);
     try {
       return h3js.cellToChildPos(h3Index.toH3JS(), parentResolution).toInt();
     } catch (e) {
@@ -205,8 +200,7 @@ class H3Web implements H3 {
     H3Index h3Index,
     int childResolution,
   ) {
-    assert(childResolution >= 0 && childResolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(childResolution);
     try {
       return h3js
           .childPosToCell(childPosition, h3Index.toH3JS(), childResolution)
@@ -267,8 +261,7 @@ class H3Web implements H3 {
     required int resolution,
     List<List<GeoCoord>> holes = const [],
   }) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
     try {
       return h3js
           .polygonToCells(polygonToH3JS(perimeter, holes), resolution)
@@ -286,8 +279,7 @@ class H3Web implements H3 {
     List<List<GeoCoord>> holes = const [],
     PolygonToCellFlags flag = PolygonToCellFlags.containmentCenter,
   }) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
     try {
       return h3js
           .polygonToCellsExperimental(
@@ -326,8 +318,7 @@ class H3Web implements H3 {
     required int resolution,
   }) {
     try {
-      assert(resolution >= 0 && resolution < 16,
-          'Resolution must be in [0, 15] range');
+      _checkResolution(resolution);
 
       return h3js
           .uncompactCells(compactedHexagons.toH3JS(), resolution)
@@ -494,16 +485,13 @@ class H3Web implements H3 {
 
   @override
   double getHexagonAreaAvg(int resolution, H3MetricUnits unit) {
-    assert(
-      resolution >= 0 && resolution < 16,
-      'Resolution must be in [0, 15] range',
-    );
+    _checkResolution(resolution);
     return h3js.getHexagonAreaAvg(resolution, unit.toH3JSSquare());
   }
 
   @override
   double getHexagonEdgeLengthAvg(int res, H3MetricUnits unit) {
-    assert(res >= 0 && res < 16, 'Resolution must be in [0, 15] range');
+    _checkResolution(res);
     return h3js.getHexagonEdgeLengthAvg(res, unit.toH3JS());
   }
 
@@ -540,10 +528,7 @@ class H3Web implements H3 {
 
   @override
   BigInt getNumCells(int resolution) {
-    assert(
-      resolution >= 0 && resolution < 16,
-      'Resolution must be in [0, 15] range',
-    );
+    _checkResolution(resolution);
     return BigInt.from(h3js.getNumCells(resolution));
   }
 
@@ -554,10 +539,7 @@ class H3Web implements H3 {
 
   @override
   List<H3Index> getPentagons(int resolution) {
-    assert(
-      resolution >= 0 && resolution < 16,
-      'Resolution must be in [0, 15] range',
-    );
+    _checkResolution(resolution);
     return h3js.getPentagons(resolution).toH3Indexes();
   }
 
@@ -566,4 +548,10 @@ class H3Web implements H3 {
 
   @override
   double radsToDegs(double val) => h3js.radsToDegs(val);
+}
+
+void _checkResolution(int resolution) {
+  if (resolution < 0 || resolution > 15) {
+    throw H3Exception.fromCode(H3ExceptionCode.resolutionDomain);
+  }
 }

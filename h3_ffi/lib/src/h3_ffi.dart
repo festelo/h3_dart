@@ -101,7 +101,7 @@ class H3Ffi implements H3 {
 
   @override
   H3Index geoToCell(GeoCoord geoCoord, int res) {
-    assert(res >= 0 && res < 16, 'Resolution must be in [0, 15] range');
+    _checkResolution(res);
     return using((arena) {
       final out = arena<Uint64>();
       throwIfError(
@@ -145,8 +145,7 @@ class H3Ffi implements H3 {
 
   @override
   H3Index cellToParent(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
 
     return using((arena) {
       final out = arena<Uint64>();
@@ -157,8 +156,7 @@ class H3Ffi implements H3 {
 
   @override
   List<H3Index> cellToChildren(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
 
     // Bad input in this case can potentially result in high computation volume
     // using the current C algorithm. Validate and return an empty array on failure.
@@ -177,8 +175,7 @@ class H3Ffi implements H3 {
 
   @override
   int cellToChildrenSize(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
 
     if (!isValidCell(h3Index)) {
       throw H3Exception.fromCode(H3ExceptionCode.cellInvalid);
@@ -194,8 +191,7 @@ class H3Ffi implements H3 {
 
   @override
   H3Index cellToCenterChild(H3Index h3Index, int resolution) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
     return using((arena) {
       final maxSize = arena<Uint64>();
       throwIfError(
@@ -210,8 +206,7 @@ class H3Ffi implements H3 {
     H3Index h3Index,
     int parentResolution,
   ) {
-    assert(parentResolution >= 0 && parentResolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(parentResolution);
     return using((arena) {
       final out = arena<Int64>();
       throwIfError(
@@ -227,8 +222,7 @@ class H3Ffi implements H3 {
     H3Index h3Index,
     int childResolution,
   ) {
-    assert(childResolution >= 0 && childResolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(childResolution);
     return using((arena) {
       final out = arena<Uint64>();
       throwIfError(
@@ -308,8 +302,7 @@ class H3Ffi implements H3 {
     required int resolution,
     List<List<GeoCoord>> holes = const [],
   }) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
 
     if (perimeter.isEmpty) {
       return [];
@@ -343,8 +336,7 @@ class H3Ffi implements H3 {
     List<List<GeoCoord>> holes = const [],
     PolygonToCellFlags flag = PolygonToCellFlags.containmentCenter,
   }) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
 
     if (perimeter.isEmpty) {
       return [];
@@ -436,8 +428,7 @@ class H3Ffi implements H3 {
     List<H3Index> compactedHexagons, {
     required int resolution,
   }) {
-    assert(resolution >= 0 && resolution < 16,
-        'Resolution must be in [0, 15] range');
+    _checkResolution(resolution);
 
     return using((arena) {
       final compactedHexagonsPointer = arena<Uint64>(compactedHexagons.length);
@@ -717,10 +708,7 @@ class H3Ffi implements H3 {
 
   @override
   double getHexagonAreaAvg(int resolution, H3MetricUnits unit) {
-    assert(
-      resolution >= 0 && resolution < 16,
-      'Resolution must be in [0, 15] range',
-    );
+    _checkResolution(resolution);
     return using((arena) {
       final out = arena<Double>();
 
@@ -735,10 +723,7 @@ class H3Ffi implements H3 {
 
   @override
   double getHexagonEdgeLengthAvg(int resolution, H3MetricUnits unit) {
-    assert(
-      resolution >= 0 && resolution < 16,
-      'Resolution must be in [0, 15] range',
-    );
+    _checkResolution(resolution);
     return using((arena) {
       final out = arena<Double>();
 
@@ -787,10 +772,7 @@ class H3Ffi implements H3 {
 
   @override
   BigInt getNumCells(int resolution) {
-    assert(
-      resolution >= 0 && resolution < 16,
-      'Resolution must be in [0, 15] range',
-    );
+    _checkResolution(resolution);
     return using((arena) {
       final out = arena<Int64>();
       throwIfError(_h3c.getNumCells(resolution, out));
@@ -810,10 +792,7 @@ class H3Ffi implements H3 {
 
   @override
   List<H3Index> getPentagons(int resolution) {
-    assert(
-      resolution >= 0 && resolution < 16,
-      'Resolution must be in [0, 15] range',
-    );
+    _checkResolution(resolution);
     return using((arena) {
       final size = _h3c.pentagonCount();
       final out = arena<Uint64>(size);
@@ -827,4 +806,10 @@ class H3Ffi implements H3 {
 
   @override
   double degsToRads(double val) => _h3c.degsToRads(val);
+}
+
+void _checkResolution(int resolution) {
+  if (resolution < 0 || resolution > 15) {
+    throw H3Exception.fromCode(H3ExceptionCode.resolutionDomain);
+  }
 }

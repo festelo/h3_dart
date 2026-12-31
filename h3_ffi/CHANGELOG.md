@@ -1,3 +1,6 @@
+## 0.8.1
+* A resolution outside of [0, 15] throws `H3Exception` with `H3ExceptionCode.resolutionDomain`, as in h3-js, also in release builds. Before, it failed an `assert` in debug builds, and in release builds a resolution outside of the 32-bit range (e.g. 2^32 + 5) silently wrapped to a valid one (5).
+
 ## 0.8.0
 * **[BREAKING]** Update `h3` to 4.5.0
 * Add `isValidIndex`, `getIndexDigit`, `constructCell`, `gridRing` and `reverseDirectedEdge`
