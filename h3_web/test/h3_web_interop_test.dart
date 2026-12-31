@@ -65,8 +65,11 @@ void main() {
     // The catch blocks see these before h3-js is called. Under dart2wasm a
     // cast of a Dart object to JSObject throws a TypeError, which would hide
     // the real error.
-    test('AssertionError', () {
-      expect(() => h3.cellToParent(cell, 16), throwsA(isA<AssertionError>()));
+    test('H3Exception for a resolution out of range', () {
+      expect(
+        () => h3.uncompactCells([cell], resolution: 16),
+        throwsH3(H3ExceptionCode.resolutionDomain),
+      );
     });
 
     test('H3Exception thrown by H3Web itself', () {

@@ -557,7 +557,7 @@ void testH3(
           ],
           resolution: -9,
         ),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Negative resolution throws',
       );
 
@@ -571,7 +571,7 @@ void testH3(
           ],
           resolution: 42,
         ),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Incorrect resolution throws',
       );
     });
@@ -776,7 +776,7 @@ void testH3(
           ],
           resolution: -9,
         ),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Negative resolution throws',
       );
 
@@ -790,7 +790,7 @@ void testH3(
           ],
           resolution: 42,
         ),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Incorrect resolution throws',
       );
     });
@@ -1240,7 +1240,7 @@ void testH3(
 
       expect(
         () => h3.cellToParent(h3Index, -1),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Invalid resolution throws',
       );
 
@@ -1274,7 +1274,7 @@ void testH3(
 
     expect(
       () => h3.cellToChildren(h3Index, -1),
-      throwsA(isA<AssertionError>()),
+      throwsA(isA<H3Exception>()),
       reason: 'Invalid resolution throws',
     );
 
@@ -1314,7 +1314,7 @@ void testH3(
 
       expect(
         () => h3.cellToCenterChild(h3Index, -1),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Invalid resolution throws',
       );
     });
@@ -1351,7 +1351,7 @@ void testH3(
 
       expect(
         () => h3.cellToChildPos(h3Index, -1),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Invalid resolution throws',
       );
     });
@@ -1383,7 +1383,7 @@ void testH3(
 
       expect(
         () => h3.childPosToCell(6, h3Index, -1),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'Invalid resolution throws',
       );
 
@@ -1461,7 +1461,7 @@ void testH3(
     );
     expect(
       () => h3.cellToChildrenSize(h3Index, -1),
-      throwsA(isA<AssertionError>()),
+      throwsA(isA<H3Exception>()),
       reason: 'Invalid resolution throws',
     );
     expect(
@@ -1951,7 +1951,7 @@ void testH3(
     test('Bad resolution', () async {
       expect(
         () => h3.getHexagonAreaAvg(42, H3MetricUnits.km),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'throws on invalid resolution',
       );
     });
@@ -1984,7 +1984,7 @@ void testH3(
     test('Bad resolution', () async {
       expect(
         () => h3.getHexagonEdgeLengthAvg(42, H3MetricUnits.km),
-        throwsA(isA<AssertionError>()),
+        throwsA(isA<H3Exception>()),
         reason: 'throws on invalid resolution',
       );
     });
@@ -2175,7 +2175,7 @@ void testH3(
 
     expect(
       () => h3.getNumCells(42),
-      throwsA(isA<AssertionError>()),
+      throwsA(isA<H3Exception>()),
       reason: 'throws on invalid resolution',
     );
   });
@@ -2222,7 +2222,7 @@ void testH3(
 
     expect(
       () => h3.getPentagons(42),
-      throwsA(isA<AssertionError>()),
+      throwsA(isA<H3Exception>()),
       reason: 'throws on invalid resolution',
     );
   });
@@ -2678,6 +2678,56 @@ void testH3(
         throwsLatLng(),
       );
     });
+  });
+
+  test('resolution arguments - out of range', () async {
+    final cell = BigInt.parse('0x85283473fffffff');
+    const perimeter = [
+      GeoCoord(lat: 37.813318999983238, lon: -122.4089866999972145),
+      GeoCoord(lat: 37.7866302000007224, lon: -122.3805436999997056),
+      GeoCoord(lat: 37.7198061999978478, lon: -122.3544736999993603),
+      GeoCoord(lat: 37.7076131999975672, lon: -122.5123436999983966),
+    ];
+    final functions = <String, Object? Function(int)>{
+      'geoToCell': (res) => h3.geoToCell(
+            const GeoCoord(lat: 37.3615593, lon: -122.0553238),
+            res,
+          ),
+      'cellToParent': (res) => h3.cellToParent(cell, res),
+      'cellToChildren': (res) => h3.cellToChildren(cell, res),
+      'cellToChildrenSize': (res) => h3.cellToChildrenSize(cell, res),
+      'cellToCenterChild': (res) => h3.cellToCenterChild(cell, res),
+      'cellToChildPos': (res) => h3.cellToChildPos(cell, res),
+      'childPosToCell': (res) => h3.childPosToCell(0, cell, res),
+      'polygonToCells': (res) =>
+          h3.polygonToCells(perimeter: perimeter, resolution: res),
+      'polygonToCellsExperimental': (res) =>
+          h3.polygonToCellsExperimental(perimeter: perimeter, resolution: res),
+      'uncompactCells': (res) => h3.uncompactCells([cell], resolution: res),
+      'getHexagonAreaAvg': (res) => h3.getHexagonAreaAvg(res, H3MetricUnits.m),
+      'getHexagonEdgeLengthAvg': (res) =>
+          h3.getHexagonEdgeLengthAvg(res, H3MetricUnits.m),
+      'getNumCells': (res) => h3.getNumCells(res),
+      'getPentagons': (res) => h3.getPentagons(res),
+    };
+    // 4294967301 (2^32 + 5) is 5 as a 32-bit integer
+    const badResolutions = [-1, 16, 4294967301];
+    for (final MapEntry(key: name, value: fn) in functions.entries) {
+      expect(() => fn(5), returnsNormally, reason: '$name accepts 5');
+      for (final res in badResolutions) {
+        expect(
+          () => fn(res),
+          throwsA(
+            isA<H3Exception>().having(
+              (e) => e.code,
+              'code',
+              H3ExceptionCode.resolutionDomain,
+            ),
+          ),
+          reason: '$name throws for $res',
+        );
+      }
+    }
   });
 
   test('compactCells - Res 0 edge case, issue #159', () async {

@@ -1,3 +1,6 @@
+## 0.8.1
+* A resolution outside of [0, 15] throws `H3Exception` with `H3ExceptionCode.resolutionDomain`, as in h3-js and `h3_ffi`, also in release builds. Before, it failed an `assert` in debug builds; in release builds a resolution outside of the 32-bit range (e.g. 2^32 + 5) silently wrapped to a valid one (5), and `getHexagonAreaAvg`, `getHexagonEdgeLengthAvg`, `getNumCells` and `getPentagons` threw a raw h3-js error instead of `H3Exception`.
+
 ## 0.8.0
 * **[BREAKING]** Update `h3-js` to 4.5.0
 * Support WebAssembly (dart2wasm, `flutter build web --wasm`). The h3-js bindings now use `dart:js_interop` instead of `package:js`, which is removed from the dependencies.
