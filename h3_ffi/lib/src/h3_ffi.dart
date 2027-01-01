@@ -44,6 +44,7 @@ class H3Ffi implements H3 {
 
   @override
   int getIndexDigit(H3Index h3Index, int digit) {
+    _checkInt32(digit, H3ExceptionCode.resolutionDomain);
     return using((arena) {
       final out = arena<Int>();
       throwIfError(_h3c.getIndexDigit(h3Index.toNative(), digit, out));
@@ -60,6 +61,10 @@ class H3Ffi implements H3 {
     final res = resolution ?? digits.length;
     if (digits.length != res || digits.length > 15) {
       throw H3Exception.fromCode(H3ExceptionCode.digitDomain);
+    }
+    _checkInt32(baseCellNumber, H3ExceptionCode.baseCellDomain);
+    for (final digit in digits) {
+      _checkInt32(digit, H3ExceptionCode.digitDomain);
     }
     return using((arena) {
       final digitsPtr = arena<Int>(digits.isEmpty ? 1 : digits.length);
@@ -239,6 +244,7 @@ class H3Ffi implements H3 {
 
   @override
   List<H3Index> gridDisk(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     return using((arena) {
       final maxGridDiskSize = arena<Int64>();
       throwIfError(_h3c.maxGridDiskSize(ringSize, maxGridDiskSize));
@@ -250,6 +256,7 @@ class H3Ffi implements H3 {
 
   @override
   List<List<H3Index>> gridDiskDistances(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     return using((arena) {
       final count = arena<Int64>();
       throwIfError(_h3c.maxGridDiskSize(ringSize, count));
@@ -278,6 +285,7 @@ class H3Ffi implements H3 {
 
   @override
   List<H3Index> gridRing(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     final maxCount = ringSize == 0 ? 1 : 6 * ringSize;
     return using((arena) {
       final out = arena<Uint64>(maxCount);
@@ -288,6 +296,7 @@ class H3Ffi implements H3 {
 
   @override
   List<H3Index> gridRingUnsafe(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     final maxCount = ringSize == 0 ? 1 : 6 * ringSize;
     return using((arena) {
       final out = arena<Uint64>(maxCount);
@@ -639,6 +648,8 @@ class H3Ffi implements H3 {
 
   @override
   H3Index localIjToCell(H3Index origin, CoordIJ coordinates) {
+    _checkInt32(coordinates.i, H3ExceptionCode.domain);
+    _checkInt32(coordinates.j, H3ExceptionCode.domain);
     return using((arena) {
       final out = arena<Uint64>();
       throwIfError(
@@ -738,7 +749,7 @@ class H3Ffi implements H3 {
 
   @override
   H3Index cellToVertex(H3Index h3Index, int vertexNum) {
-    assert(vertexNum >= 0);
+    _checkInt32(vertexNum, H3ExceptionCode.domain);
 
     return using((arena) {
       final out = arena<Uint64>();
@@ -811,5 +822,14 @@ class H3Ffi implements H3 {
 void _checkResolution(int resolution) {
   if (resolution < 0 || resolution > 15) {
     throw H3Exception.fromCode(H3ExceptionCode.resolutionDomain);
+  }
+}
+
+/// Throws [H3Exception] with the given [code] if [value] is outside of the
+/// 32-bit range. The C library takes such arguments as `int`, where they would
+/// silently wrap to another value.
+void _checkInt32(int value, H3ExceptionCode code) {
+  if (value < -0x80000000 || value > 0x7fffffff) {
+    throw H3Exception.fromCode(code);
   }
 }
