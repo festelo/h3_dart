@@ -1,5 +1,6 @@
 ## 0.8.1
 * A resolution outside of [0, 15] throws `H3Exception` with `H3ExceptionCode.resolutionDomain`, as in h3-js, also in release builds. Before, it failed an `assert` in debug builds, and in release builds a resolution outside of the 32-bit range (e.g. 2^32 + 5) silently wrapped to a valid one (5).
+* `gridDisk`, `gridDiskDistances`, `gridRing`, `gridRingUnsafe`, `cellToVertex`, `localIjToCell`, `getIndexDigit` and `constructCell` throw `H3Exception` for an integer argument outside of the 32-bit range (e.g. a ring size of 2^32 + 1), with the code that the C library returns for an invalid value of that argument. Before, it silently wrapped to another value (2^32 + 1 became 1). A negative vertex number in `cellToVertex` now throws `H3Exception` with `H3ExceptionCode.domain` in debug builds too, instead of failing an `assert`.
 
 ## 0.8.0
 * **[BREAKING]** Update `h3` to 4.5.0

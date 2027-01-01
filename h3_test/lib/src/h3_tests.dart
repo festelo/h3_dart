@@ -2242,7 +2242,10 @@ void testH3(
     test('Invalid', () async {
       expect(
         () => h3.cellToVertex(BigInt.parse('0x823d6ffffffffff'), -1),
-        throwsA(isA<AssertionError>()),
+        throwsA(
+          isA<H3Exception>()
+              .having((e) => e.code, 'code', H3ExceptionCode.domain),
+        ),
         reason: 'negative vertex number throws',
       );
       expect(
@@ -2725,6 +2728,57 @@ void testH3(
             ),
           ),
           reason: '$name throws for $res',
+        );
+      }
+    }
+  });
+
+  test('integer arguments - outside of the 32-bit range', () async {
+    final cell = BigInt.parse('0x85283473fffffff');
+    final ij = h3.cellToLocalIj(cell, BigInt.parse('0x8528344ffffffff'));
+    final functions = <String, (Object? Function(int), H3ExceptionCode)>{
+      'gridDisk': ((n) => h3.gridDisk(cell, n), H3ExceptionCode.domain),
+      'gridDiskDistances': (
+        (n) => h3.gridDiskDistances(cell, n),
+        H3ExceptionCode.domain,
+      ),
+      'gridRing': ((n) => h3.gridRing(cell, n), H3ExceptionCode.domain),
+      'gridRingUnsafe': (
+        (n) => h3.gridRingUnsafe(cell, n),
+        H3ExceptionCode.domain,
+      ),
+      'cellToVertex': ((n) => h3.cellToVertex(cell, n), H3ExceptionCode.domain),
+      'localIjToCell i': (
+        (n) => h3.localIjToCell(cell, CoordIJ(i: ij.i + n - 1, j: ij.j)),
+        H3ExceptionCode.domain,
+      ),
+      'localIjToCell j': (
+        (n) => h3.localIjToCell(cell, CoordIJ(i: ij.i, j: ij.j + n - 1)),
+        H3ExceptionCode.domain,
+      ),
+      'getIndexDigit': (
+        (n) => h3.getIndexDigit(cell, n),
+        H3ExceptionCode.resolutionDomain,
+      ),
+      'constructCell base cell': (
+        (n) => h3.constructCell(n, [0]),
+        H3ExceptionCode.baseCellDomain,
+      ),
+      'constructCell digit': (
+        (n) => h3.constructCell(20, [n]),
+        H3ExceptionCode.digitDomain,
+      ),
+    };
+    // 4294967297 (2^32 + 1) and -4294967295 (-2^32 + 1) are 1 as 32-bit
+    // integers
+    const badNumbers = [4294967297, -4294967295];
+    for (final MapEntry(key: name, value: (fn, code)) in functions.entries) {
+      expect(() => fn(1), returnsNormally, reason: '$name accepts 1');
+      for (final n in badNumbers) {
+        expect(
+          () => fn(n),
+          throwsA(isA<H3Exception>().having((e) => e.code, 'code', code)),
+          reason: '$name throws for $n',
         );
       }
     }

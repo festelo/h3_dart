@@ -57,6 +57,7 @@ class H3Web implements H3 {
 
   @override
   int getIndexDigit(H3Index h3Index, int digit) {
+    _checkInt32(digit, H3ExceptionCode.resolutionDomain);
     try {
       return h3js.getIndexDigit(h3Index.toH3JS(), digit);
     } catch (e) {
@@ -71,6 +72,10 @@ class H3Web implements H3 {
     List<int> digits, {
     int? resolution,
   }) {
+    _checkInt32(baseCellNumber, H3ExceptionCode.baseCellDomain);
+    for (final digit in digits) {
+      _checkInt32(digit, H3ExceptionCode.digitDomain);
+    }
     try {
       return h3js
           .constructCell(
@@ -213,6 +218,7 @@ class H3Web implements H3 {
 
   @override
   List<H3Index> gridDisk(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     try {
       return h3js.gridDisk(h3Index.toH3JS(), ringSize).toH3Indexes();
     } catch (e) {
@@ -223,6 +229,7 @@ class H3Web implements H3 {
 
   @override
   List<List<H3Index>> gridDiskDistances(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     try {
       return [
         for (final ring
@@ -237,6 +244,7 @@ class H3Web implements H3 {
 
   @override
   List<H3Index> gridRing(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     try {
       return h3js.gridRing(h3Index.toH3JS(), ringSize).toH3Indexes();
     } catch (e) {
@@ -247,6 +255,7 @@ class H3Web implements H3 {
 
   @override
   List<H3Index> gridRingUnsafe(H3Index h3Index, int ringSize) {
+    _checkInt32(ringSize, H3ExceptionCode.domain);
     try {
       return h3js.gridRingUnsafe(h3Index.toH3JS(), ringSize).toH3Indexes();
     } catch (e) {
@@ -455,6 +464,8 @@ class H3Web implements H3 {
 
   @override
   H3Index localIjToCell(H3Index origin, CoordIJ coordinates) {
+    _checkInt32(coordinates.i, H3ExceptionCode.domain);
+    _checkInt32(coordinates.j, H3ExceptionCode.domain);
     try {
       return h3js
           .localIjToCell(
@@ -497,7 +508,7 @@ class H3Web implements H3 {
 
   @override
   H3Index cellToVertex(H3Index h3Index, int vertexNum) {
-    assert(vertexNum >= 0);
+    _checkInt32(vertexNum, H3ExceptionCode.domain);
     try {
       return h3js.cellToVertex(h3Index.toH3JS(), vertexNum).toH3Index();
     } catch (e) {
@@ -553,5 +564,14 @@ class H3Web implements H3 {
 void _checkResolution(int resolution) {
   if (resolution < 0 || resolution > 15) {
     throw H3Exception.fromCode(H3ExceptionCode.resolutionDomain);
+  }
+}
+
+/// Throws [H3Exception] with the given [code] if [value] is outside of the
+/// 32-bit range. h3-js passes such arguments to the C library as `int`, where
+/// they would silently wrap to another value.
+void _checkInt32(int value, H3ExceptionCode code) {
+  if (value < -0x80000000 || value > 0x7fffffff) {
+    throw H3Exception.fromCode(code);
   }
 }
